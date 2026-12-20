@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart'
+    show LicenseEntryWithLineBreaks, LicenseRegistry;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'application/control.dart';
@@ -7,6 +10,11 @@ import 'presentation/pad.dart';
 
 void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const [
+      'IBM Plex Sans Arabic',
+    ], await rootBundle.loadString('licenses/IBMPlexSansArabic.txt'));
+  });
   runApp(
     ProviderScope(
       overrides: [
@@ -47,11 +55,12 @@ class Tactora extends ConsumerWidget {
       locale: Locale(ar ? 'ar' : 'en'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      themeAnimationDuration: Duration(milliseconds: moving ? 170 : 0),
+      themeAnimationDuration: Duration.zero,
       theme: ThemeData(
         colorScheme: scheme,
         scaffoldBackgroundColor: dark ? ink : const Color(0xffeef3f9),
-        fontFamily: 'Segoe UI',
+        fontFamily: 'Plex',
+        fontFamilyFallback: const ['Segoe UI'],
         useMaterial3: true,
         visualDensity: VisualDensity.standard,
         tooltipTheme: const TooltipThemeData(

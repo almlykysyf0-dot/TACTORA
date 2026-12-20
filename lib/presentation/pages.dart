@@ -657,22 +657,48 @@ extension Pages on Desk {
     padding: const EdgeInsets.symmetric(vertical: 8),
     child: row(txt(t(name), color: gray), txt(v, strong: true)),
   );
-  Widget stepControl(bool audio) => slider(
-    audio
-        ? 'Volume per step|مقدار تغيير الصوت'
-        : 'Brightness per step|مقدار تغيير السطوع',
-    audio ? s.volume : s.brightness,
-    1,
-    25,
-    (v) {
-      if (audio) {
-        s.volume = v;
-      } else {
-        s.brightness = v;
-      }
-    },
-  );
-
+  Widget stepControl(bool audio) => col([
+    slider(
+      audio
+          ? 'Volume per step|مقدار تغيير الصوت'
+          : 'Brightness per step|مقدار تغيير السطوع',
+      audio ? s.volume : s.brightness,
+      1,
+      25,
+      (v) {
+        if (audio) {
+          s.volume = v;
+        } else {
+          s.brightness = v;
+        }
+      },
+    ),
+    txt(
+      t(
+        audio
+            ? 'Volume speed|سرعة تغيير الصوت'
+            : 'Brightness speed|سرعة تغيير السطوع',
+      ),
+      strong: true,
+    ),
+    gap(8),
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: choices(
+        speeds.indexOf(audio ? s.volumeSpeed : s.brightnessSpeed),
+        const ['0.5×', '0.75×', '1×', '1.5×', '2×'],
+        (i) {
+          if (audio) {
+            s.volumeSpeed = speeds[i];
+          } else {
+            s.brightnessSpeed = speeds[i];
+          }
+          c.change();
+        },
+      ),
+    ),
+    gap(12),
+  ]);
   Widget settings() => col([
     box(
       col([
@@ -687,10 +713,18 @@ extension Pages on Desk {
           c.pad['startup'] == true,
           c.startup,
         ),
-        toggle('Dark mode|الوضع الداكن', s.dark, (v) {
-          s.dark = v;
-          c.change();
-        }),
+        row(
+          txt(t('Dark mode|الوضع الداكن'), strong: true),
+          Builder(
+            builder: (button) => Semantics(
+              label: t('Dark mode|الوضع الداكن'),
+              child: Switch(
+                value: s.dark,
+                onChanged: (v) => toggleTheme(button, v),
+              ),
+            ),
+          ),
+        ),
         toggle('Reduce motion|تقليل الحركة', !s.motion, (v) {
           s.motion = !v;
           c.change();
@@ -727,10 +761,10 @@ extension Pages on Desk {
               'First monitor reporting brightness control, instead of internal WMI.|أول شاشة تعلن دعم DDC/CI للتحكم بالسطوع بدلاً من الشاشة الداخلية.',
         ),
         divider(),
-        title('Swipe steps|خطوات السحب'),
+        title('Swipe controls|التحكم بالسحب'),
         txt(
           t(
-            'Choose a larger step for more change with a short swipe. Windows manages the indicators.|اختر خطوة أكبر لتغيير المستوى أكثر بسحبة قصيرة. يعرض ويندوز المؤشرات عند توفرها.',
+            'Step sets the amount. Speed sets how quickly steps repeat. 1× keeps the original timing.|الخطوة تحدد مقدار التغيير، والسرعة تحدد تكراره أثناء السحب والثبات عند النهاية. السرعة الأصلية 1×.',
           ),
           size: 13,
           color: gray,
@@ -767,7 +801,7 @@ extension Pages on Desk {
           gap(),
           col([
             txt('TACTORA', size: 27, strong: true),
-            txt('0.9.1+2   /   Windows x64', color: gray),
+            txt('0.9.2+3   /   Windows x64', color: gray),
           ]),
         ],
       ),
@@ -796,7 +830,7 @@ extension Pages on Desk {
         () => showLicensePage(
           context: context,
           applicationName: 'TACTORA',
-          applicationVersion: '0.9.1',
+          applicationVersion: '0.9.2',
         ),
       ),
     ]),

@@ -7,8 +7,8 @@
 [Setup]
 AppId={{E550BF3E-AFC6-42B3-BD60-B1326043F65A}
 AppName=TACTORA
-AppVersion=0.9.1
-VersionInfoVersion=0.9.1.2
+AppVersion=0.9.2
+VersionInfoVersion=0.9.2.3
 AppPublisher=TACTORA
 DefaultDirName={localappdata}\Programs\TACTORA
 DefaultGroupName=TACTORA

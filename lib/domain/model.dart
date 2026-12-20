@@ -260,7 +260,15 @@ class Profile {
   }
 }
 
+const speeds = [50, 75, 100, 150, 200];
+
 class Preferences {
+  int volumeSpeed = 100, brightnessSpeed = 100;
+  int speedFor(String action) => switch (action) {
+    'vol+' || 'vol-' => volumeSpeed,
+    'light+' || 'light-' => brightnessSpeed,
+    _ => 100,
+  };
   Preferences();
   List<Profile> profiles = List.generate(7, Profile.defaults);
   int selected = 0, volume = 4, brightness = 5;
@@ -286,6 +294,8 @@ class Preferences {
     'hotkeys': hotkeys,
     'windowsPlayer': windowsPlayer,
     'ddc': ddc,
+    'volumeSpeed': volumeSpeed,
+    'brightnessSpeed': brightnessSpeed,
     'volume': volume,
     'brightness': brightness,
   };
@@ -309,6 +319,9 @@ class Preferences {
     s.hotkeys = d['hotkeys'] == true;
     s.windowsPlayer = d['windowsPlayer'] == true;
     s.ddc = d['ddc'] == true;
+    int speed(dynamic n) => n is int && speeds.contains(n) ? n : 100;
+    s.volumeSpeed = speed(d['volumeSpeed']);
+    s.brightnessSpeed = speed(d['brightnessSpeed']);
     s.volume = bounded(d['volume'], 1, 25, 4);
     s.brightness = bounded(d['brightness'], 1, 25, 5);
     return s;

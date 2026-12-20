@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.2+3 — RC 3
+
+- Reveal the theme from the active button, with immediate switching for reduced motion.
+- Bundle IBM Plex Sans Arabic in three weights and its OFL license.
+- Set separate volume and display brightness speeds for both directions, preserving 1× by default.
+
 ## 0.9.1+2 — RC 2
 
 - Reverse paired controls in the same swipe. Hold an endpoint to continue level changes.

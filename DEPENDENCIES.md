@@ -44,7 +44,7 @@ The lockfile pins the following direct, transitive and test packages. Flutter in
 
 ## Windows and tooling
 
-Flutter 3.50.2 stable with Dart 3.14.2. The Windows x64 runner is derived from the Flutter desktop template. Flutter engine 243fd89367 and ICU are covered by the [engine notices](licenses/sky_engine.txt). Material Icons are distributed with Flutter. Segoe UI and Segoe MDL2 Assets are referenced as Windows system fonts. No system font files are copied.
+Flutter 3.50.2 stable with Dart 3.14.2. The Windows x64 runner is derived from the Flutter desktop template. Flutter engine 243fd89367 and ICU are covered by the [engine notices](licenses/sky_engine.txt). Material Icons are distributed with Flutter. IBM Plex Sans Arabic Regular, SemiBold and Bold are bundled unchanged from [Google Fonts](https://github.com/google/fonts/tree/main/ofl/ibmplexsansarabic) under the [SIL Open Font License 1.1](licenses/IBMPlexSansArabic.txt). Segoe UI is a system fallback. No system font files are copied.
 
 The app-local Microsoft Visual C++ 14.44 runtime DLLs are Microsoft redistributables. See the [Visual Studio 2022 redistribution list](https://learn.microsoft.com/visualstudio/releases/2022/redistribution) and the applicable Microsoft license. Microsoft Windows SDK 10.0.26100, MSVC 19.44, CMake 3.31.6 and Ninja 1.13.2 are build tools. No compiler, SDK or developer environment is included.
 

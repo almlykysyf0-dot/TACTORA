@@ -124,7 +124,7 @@ void main() {
       final key = GlobalKey();
       if (Platform.isWindows) {
         for (final entry in {
-          'Segoe UI': 'C:/Windows/Fonts/segoeui.ttf',
+          'Plex': 'assets/fonts/IBMPlexSansArabic-Regular.ttf',
           'MaterialIcons':
               'C:/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
         }.entries) {
@@ -147,6 +147,31 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(TouchSurface), findsOneWidget);
+      final button = find.byKey(const ValueKey('appearance-button'));
+      final reveal = find.byKey(const ValueKey('theme-reveal'));
+      final dark = controller.s.dark;
+      await tester.tap(button);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 175));
+      expect(controller.s.dark, !dark);
+      expect(reveal, findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(reveal, findsNothing);
+      await tester.tap(button);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(reveal, findsOneWidget);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(reveal, findsNothing);
+      expect(controller.s.dark, !dark);
+      controller.s.motion = false;
+      await tester.tap(button);
+      await tester.pump();
+      expect(reveal, findsNothing);
+      expect(controller.s.dark, dark);
+      controller.s.motion = true;
+      await tester.pumpAndSettle();
       final semantics = tester.ensureSemantics();
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       semantics.dispose();

@@ -5,6 +5,26 @@ import 'package:tactora/domain/model.dart';
 import 'package:tactora/infrastructure/store.dart';
 
 void main() {
+  test('Independent speeds, legacy defaults and invalid values', () {
+    final json = Preferences().json()
+      ..remove('volumeSpeed')
+      ..remove('brightnessSpeed');
+    final s = Preferences.parse(jsonEncode(json));
+    expect(s.volumeSpeed, 100);
+    expect(s.brightnessSpeed, 100);
+    s.volumeSpeed = 200;
+    s.brightnessSpeed = 50;
+    final loaded = Preferences.parse(jsonEncode(s.json()));
+    expect(loaded.speedFor('vol+'), 200);
+    expect(loaded.speedFor('vol-'), 200);
+    expect(loaded.speedFor('light-'), 50);
+    expect(loaded.speedFor('light+'), 50);
+    expect(loaded.speedFor('fwd'), 100);
+    expect(
+      Preferences.parse(jsonEncode(json..['volumeSpeed'] = 0)).volumeSpeed,
+      100,
+    );
+  });
   test('defaults and DND', () {
     final s = Preferences();
     expect(s.profiles.length, 7);

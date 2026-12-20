@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/model.dart';
@@ -26,17 +28,140 @@ const symbols = [
   Icons.info_outline_rounded,
 ];
 
-class Home extends ConsumerWidget {
+class Home extends ConsumerStatefulWidget {
   const Home({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<Home> createState() => _HomeState();
+}
+
+class _HomeState extends ConsumerState<Home>
+    with SingleTickerProviderStateMixin {
+  final boundary = GlobalKey();
+  late final wipe =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 420),
+      )..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) {
+          setState(clearFrame);
+        }
+      });
+  ui.Image? frame;
+  Offset origin = Offset.zero;
+  void clearFrame() {
+    frame?.dispose();
+    frame = null;
+  }
+
+  void toggleTheme(BuildContext button, bool dark) {
+    if (!ref.read(controlProvider).animate ||
+        MediaQuery.disableAnimationsOf(context)) {
+      applyTheme(button, dark);
+      return;
+    }
+    // Let the pressed state finish painting before taking the old theme frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && button.mounted) applyTheme(button, dark);
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  void applyTheme(BuildContext button, bool dark) {
+    final c = ref.read(controlProvider);
+    if (c.s.dark == dark) return;
+    wipe.stop();
+    clearFrame();
+    final surface = boundary.currentContext?.findRenderObject();
+    final source = button.findRenderObject();
+    if (c.animate &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        surface is RenderRepaintBoundary &&
+        source is RenderBox &&
+        surface.hasSize &&
+        source.hasSize) {
+      origin = source.localToGlobal(
+        source.size.center(Offset.zero),
+        ancestor: surface,
+      );
+      try {
+        frame = surface.toImageSync(
+          pixelRatio: MediaQuery.devicePixelRatioOf(context).clamp(1.0, 2.0),
+        );
+      } catch (error) {
+        debugPrint("Theme snapshot unavailable $error");
+        clearFrame();
+      }
+    }
+    c.s.dark = dark;
+    c.change();
+    if (frame != null) wipe.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    wipe.dispose();
+    clearFrame();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final c = ref.watch(controlProvider);
-    return Desk(context, c).shell();
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        RepaintBoundary(
+          key: boundary,
+          child: Desk(context, c, toggleTheme).shell(),
+        ),
+        if (frame != null)
+          IgnorePointer(
+            child: CustomPaint(
+              key: const ValueKey('theme-reveal'),
+              painter: _Reveal(frame!, origin, wipe),
+            ),
+          ),
+      ],
+    );
   }
 }
 
+class _Reveal extends CustomPainter {
+  _Reveal(this.image, this.center, this.animation) : super(repaint: animation);
+  final ui.Image image;
+  final Offset center;
+  final Animation<double> animation;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    final distance = Offset(
+      center.dx > size.width / 2 ? center.dx : size.width - center.dx,
+      center.dy > size.height / 2 ? center.dy : size.height - center.dy,
+    ).distance;
+    final radius =
+        (distance + 2) * Curves.easeInOutCubic.transform(animation.value);
+    final path = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(bounds)
+      ..addOval(Rect.fromCircle(center: center, radius: radius));
+    canvas.save();
+    canvas.clipPath(path);
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+      bounds,
+      Paint()..filterQuality = FilterQuality.low,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_Reveal old) => old.image != image || old.center != center;
+}
+
 class Desk {
-  Desk(this.context, this.c);
+  Desk(this.context, this.c, this.toggleTheme);
+  final void Function(BuildContext, bool) toggleTheme;
   final BuildContext context;
   final Control c;
   Preferences get s => c.s;
@@ -415,16 +540,16 @@ class Desk {
                             ),
                           ),
                           gap(4),
-                          IconButton(
-                            tooltip: t('Appearance|المظهر'),
-                            onPressed: () {
-                              s.dark = !s.dark;
-                              c.change();
-                            },
-                            icon: Icon(
-                              s.dark
-                                  ? Icons.light_mode_outlined
-                                  : Icons.dark_mode_outlined,
+                          Builder(
+                            builder: (button) => IconButton(
+                              key: const ValueKey('appearance-button'),
+                              tooltip: t('Appearance|المظهر'),
+                              onPressed: () => toggleTheme(button, !s.dark),
+                              icon: Icon(
+                                s.dark
+                                    ? Icons.light_mode_outlined
+                                    : Icons.dark_mode_outlined,
+                              ),
                             ),
                           ),
                         ],

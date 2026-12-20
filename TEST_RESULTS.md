@@ -1,6 +1,15 @@
-# Test results • TACTORA 0.9.1+2
+# Test results • TACTORA 0.9.2+3
 
-## RC 2 checks
+## RC 3 checks
+
+- Flutter analysis completed without findings. All ten tests passed, including defaults for older settings, invalid speed rejection, independent speed persistence, bilingual theme transitions, repeated taps during a reveal and reduced motion. Widget tests use a mocked channel.
+- The native engine passed 58 assertions. Slow and fast motion and endpoint repeat were compared using timestamped synthetic touch data. The 1.5 million frame loop measured 28,082 μs in one run.
+- The standard Windows command could not locate a registered Visual Studio toolchain. The Ninja fallback completed a Flutter Release AOT build. The executable reports 0.9.2+3 and Inno Setup reports 0.9.2.3. Both are unsigned.
+- All three bundled font weights and the license matched the downloaded Google Fonts objects. Inspected the Arabic widget rendering.
+- A separately linked runner with isolated window and mutex names and the new portable AOT payload started hidden, rejected a second instance and exited normally. No live installation was replaced.
+- The new speeds have not been timed on a physical touchpad. No new installer round trip, keyboard hardware or media qualification was performed for this update.
+
+## RC 2 historical checks
 
 | Area | Observed result |
 |---|---|

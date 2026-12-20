@@ -140,9 +140,12 @@ class Runtime {
       const auto& b = std::get<M>(entry);
       int z = number(b, "z"), m = number(b, "m");
       if (z < 0 || z > 7 || m < 0 || m >= edge::Count) continue;
-      settings.map[z][m] = {true, flag(b, "repeat"),
+      settings.map[z][m] = {true,
+                            flag(b, "repeat"),
                             std::clamp(number(b, "gain", 100) / 100., .35, 2.5),
-                            number(b, "ms", 65), number(b, "axis")};
+                            number(b, "ms", 65),
+                            number(b, "axis"),
+                            std::clamp(number(b, "speed", 100), 50, 200)};
     }
     engine.setup(settings);
     const bool wantsKeys = flag(a, "hotkeys");

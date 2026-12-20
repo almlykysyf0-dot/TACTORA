@@ -299,6 +299,7 @@ class Control extends ChangeNotifier {
             'm': e.key % 11,
             'repeat': continuous.contains(e.value.action),
             'axis': axes[e.value.action] ?? 0,
+            'speed': s.speedFor(e.value.action),
             'gain': 100,
             'ms': e.value.action == 'fwd' || e.value.action == 'back'
                 ? 140

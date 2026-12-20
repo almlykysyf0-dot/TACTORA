@@ -36,6 +36,8 @@ struct Binding {
   int interval = 65;
   // Opposite signs of the same identifier are a reversible pair.
   int axis = 0;
+  int speed = 100;
+  Time delay(int ms) const { return static_cast<Time>((ms * 100 + speed / 2) / speed); }
 };
 struct Config {
   double width[4] = {.1, .1, .1, .1};
@@ -89,14 +91,14 @@ class Gesture {
       atEnd = 0;
     else if (!atEnd)
       atEnd = t;
-    if (limit || t - emitted < static_cast<Time>(b.interval)) return {chosen, locked};
+    if (limit || t - emitted < b.delay(b.interval)) return {chosen, locked};
     // Auto-repeat only on fresh, safe HID reports for the same contact.
-    if (atEnd && t - atEnd >= 180 && t - emitted >= 105) {
+    if (atEnd && t - atEnd >= 180 && t - emitted >= b.delay(105)) {
       lastAmount = pos;
       emitted = t;
       return {chosen, locked, 0, 0, true};
     }
-    if (pos - lastAmount < .034) return {chosen, locked};
+    if (pos - lastAmount < .034 * 100 / b.speed) return {chosen, locked};
     return emit(locked, t, pos, (pos - lastAmount) * 1000 / std::max<Time>(1, t - emitted));
   }
   Time begin = 0, previous = 0, emitted = 0, coolUntil = 0, tapTime = 0;
@@ -116,8 +118,8 @@ class Gesture {
     if (chosen == Center || motion < 0) return out;
     const auto& b = cfg.map[chosen][motion];
     if (!b.on) return out;
-    if (emitted && (!b.repeat || t - emitted < static_cast<Time>(b.interval) ||
-                    std::abs(amount - lastAmount) < .023 / b.gain))
+    if (emitted && (!b.repeat || t - emitted < b.delay(b.interval) ||
+                    std::abs(amount - lastAmount) < .023 * 100 / (b.gain * b.speed)))
       return out;
     emitted = t;
     lastAmount = amount;
