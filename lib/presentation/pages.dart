@@ -52,6 +52,59 @@ extension Pages on Desk {
     );
   }
 
+  Widget keyboardOptions() => col([
+    if (c.available('key+'))
+      txt(
+        t(
+          'Windows Dynamic Lighting uses white light while control is available. It may require TACTORA in front.|تستخدم إضاءة ويندوز اللون الأبيض عند إتاحة التحكم. قد يلزم إبقاء تاكتورا في المقدمة.',
+        ),
+        color: gray,
+        size: 13,
+      ),
+    if (!c.available('key+')) ...[
+      txt(c.keyHint, color: warn, size: 13),
+      if (c.keyReason == 'lightBusy')
+        TextButton.icon(
+          onPressed: () async {
+            final r = await c.invoke('run', {
+              'action': 'lighting',
+              'shell': true,
+            });
+            if (r?['ok'] != true) {
+              c.message = t(
+                'Open Windows Settings → Personalization → Dynamic Lighting.|افتح إعدادات ويندوز ← تخصيص ← الإضاءة الديناميكية.',
+              );
+              c.refresh();
+            }
+          },
+          icon: const Icon(Icons.light_mode_outlined, size: 17),
+          label: Text(
+            t('Windows Dynamic Lighting|الإضاءة الديناميكية في ويندوز'),
+          ),
+        ),
+    ],
+  ]);
+
+  Widget playerOptions() => col([
+    txt(
+      t(
+        'MPC-HC (123) • Keep the player in front. Other apps use the Windows media session.|مشغّل 123 (MPC-HC) • أبقِه في المقدمة. تستخدم التطبيقات الأخرى جلسة وسائط ويندوز.',
+      ),
+      color: gray,
+      size: 13,
+    ),
+    if (s.windowsPlayer || c.page == 4)
+      toggle(
+        'Windows Media Player only|مشغّل وسائط Windows فقط',
+        s.windowsPlayer,
+        c.setWindowsPlayer,
+        hint:
+            'When off, use the current Windows media session.|عند التعطيل، تُستخدم جلسة الوسائط الحالية في ويندوز.',
+      ),
+    if (!c.available('fwd') && (s.windowsPlayer || c.page != 1))
+      txt(c.seekHint, color: gray, size: 13),
+  ]);
+
   Widget gestures() {
     final z = c.zone, m = c.gesture, b = p.at(z, m);
     void reassign(Binding next) {
@@ -165,15 +218,7 @@ extension Pages on Desk {
             onChanged: assign,
             items: [
               for (final a in names.keys)
-                DropdownMenuItem(
-                  value: a,
-                  child: Text(
-                    t(names[a]!) +
-                        (a.startsWith('key') && !c.available(a)
-                            ? t('  ·  Unavailable|  ·  غير متاح')
-                            : ''),
-                  ),
-                ),
+                DropdownMenuItem(value: a, child: Text(t(names[a]!))),
             ],
           ),
           if (b.arg.isNotEmpty || b.target.isNotEmpty)
@@ -185,32 +230,39 @@ extension Pages on Desk {
               ),
               color: gray,
             ),
-          if (!c.available(b.action) && b.action != 'off')
+          if (b.action.startsWith('key'))
+            keyboardOptions()
+          else if (b.action == 'fwd' || b.action == 'back')
+            playerOptions()
+          else if (!c.available(b.action) && b.action != 'off')
             txt(
               t(
                 'Not available on the current device or session.|غير متاح على الجهاز أو الجلسة الحالية.',
               ),
               color: warn,
             ),
-          if (m < 4 || m >= 7)
+          if (b.action.startsWith('vol')) stepControl(true),
+          if (b.action.startsWith('light')) stepControl(false),
+          if (b.action == 'fwd' || b.action == 'back')
             slider(
-              'Sensitivity|الحساسية',
-              b.gain,
-              40,
-              220,
-              (v) => b.gain = v,
-              step: 5,
+              'Seek per step|مدة التقديم والإرجاع',
+              p.seek,
+              1,
+              60,
+              (v) => p.seek = v,
+              unit: 's',
             ),
-          if (continuous.contains(b.action))
-            slider(
-              'Repeat interval|الفاصل بين الخطوات',
-              b.ms,
-              40,
-              500,
-              (v) => b.ms = v,
-              unit: 'ms',
-              step: 5,
+          if (continuous.contains(b.action) && m < 4)
+            txt(
+              t(
+                (axes[b.action] ?? 0).abs() <= 3
+                    ? 'Reverse without lifting. Hold at the end to continue.|اعكس الاتجاه دون رفع إصبعك. ثبّته عند النهاية للاستمرار.'
+                    : 'Reverse direction without lifting your finger.|اعكس اتجاه السحب دون رفع إصبعك.',
+              ),
+              size: 13,
+              color: gray,
             ),
+          gap(10),
           if (m < 4 || m >= 7)
             button('Reverse pair|عكس الاتجاهين', Icons.swap_horiz_rounded, () {
               final first = m < 4
@@ -221,30 +273,6 @@ extension Pages on Desk {
               p.reverse(z, first, first + 1);
               c.change();
             }),
-          divider(),
-          slider(
-            'Seek per step|مدة التقديم والإرجاع',
-            p.seek,
-            1,
-            60,
-            (v) => p.seek = v,
-            unit: 's',
-          ),
-          slider(
-            'Gesture cooldown|مهلة الفصل بين الإيماءات',
-            p.cooldown,
-            0,
-            1000,
-            (v) => p.cooldown = v,
-            unit: 'ms',
-            step: 10,
-          ),
-          txt(t('Corner tie breaker|أولوية الزوايا عند تعادل الاتجاهين')),
-          gap(8),
-          choices(p.priority, ['Vertical|عمودي', 'Horizontal|أفقي'], (v) {
-            p.priority = v;
-            c.change();
-          }),
         ]),
       ),
     ]);
@@ -359,11 +387,9 @@ extension Pages on Desk {
                   ),
               ],
             ),
-            if (c.values['media'] == null)
-              txt(
-                t('No active media session|لا توجد جلسة وسائط نشطة'),
-                color: gray,
-              ),
+            playerOptions(),
+            divider(),
+            keyboardOptions(),
           ]),
         ),
       ],
@@ -619,12 +645,9 @@ extension Pages on Desk {
           detail('Seeking|تغيير موضع التشغيل', yes(c.available('fwd'))),
           detail('Playback speed|سرعة التشغيل', yes(c.available('faster'))),
           divider(),
-          txt(
-            t(
-              'Keyboard lighting requires an available Windows LampArray keyboard. Audio output switching is unavailable.|تتطلب إضاءة المفاتيح لوحة متاحة عبر Windows LampArray. تبديل مخرج الصوت غير متاح.',
-            ),
-            color: gray,
-          ),
+          keyboardOptions(),
+          divider(),
+          playerOptions(),
         ]),
       ),
     ]);
@@ -634,6 +657,22 @@ extension Pages on Desk {
     padding: const EdgeInsets.symmetric(vertical: 8),
     child: row(txt(t(name), color: gray), txt(v, strong: true)),
   );
+  Widget stepControl(bool audio) => slider(
+    audio
+        ? 'Volume per step|مقدار تغيير الصوت'
+        : 'Brightness per step|مقدار تغيير السطوع',
+    audio ? s.volume : s.brightness,
+    1,
+    25,
+    (v) {
+      if (audio) {
+        s.volume = v;
+      } else {
+        s.brightness = v;
+      }
+    },
+  );
+
   Widget settings() => col([
     box(
       col([
@@ -687,65 +726,17 @@ extension Pages on Desk {
           hint:
               'First monitor reporting brightness control, instead of internal WMI.|أول شاشة تعلن دعم DDC/CI للتحكم بالسطوع بدلاً من الشاشة الداخلية.',
         ),
-        slider(
-          'Activation distance|مسافة بدء الإيماءة',
-          p.threshold,
-          25,
-          130,
-          (v) => p.threshold = v,
-          unit: '‰',
-          step: 5,
+        divider(),
+        title('Swipe steps|خطوات السحب'),
+        txt(
+          t(
+            'Choose a larger step for more change with a short swipe. Windows manages the indicators.|اختر خطوة أكبر لتغيير المستوى أكثر بسحبة قصيرة. يعرض ويندوز المؤشرات عند توفرها.',
+          ),
+          size: 13,
+          color: gray,
         ),
-        slider('Volume step|خطوة الصوت', s.volume, 1, 10, (v) => s.volume = v),
-        slider(
-          'Brightness step|خطوة السطوع',
-          s.brightness,
-          1,
-          10,
-          (v) => s.brightness = v,
-        ),
-      ]),
-    ),
-    gap(),
-    box(
-      col([
-        toggle('On-screen indicators|مؤشرات الشاشة', s.osd, (v) {
-          s.osd = v;
-          c.change();
-        }),
-        if (s.osd) ...[
-          gap(8),
-          choices(
-            s.position,
-            [
-              'Bottom center|أسفل الوسط',
-              'Top center|أعلى الوسط',
-              'Bottom right|أسفل اليمين',
-            ],
-            (i) {
-              s.position = i;
-              c.change();
-            },
-          ),
-          slider('Size|الحجم', s.size, 70, 145, (v) => s.size = v, step: 5),
-          slider(
-            'Opacity|التعتيم',
-            s.opacity,
-            35,
-            100,
-            (v) => s.opacity = v,
-            step: 5,
-          ),
-          slider(
-            'Duration|مدة الظهور',
-            s.duration,
-            500,
-            3500,
-            (v) => s.duration = v,
-            unit: 'ms',
-            step: 100,
-          ),
-        ],
+        stepControl(true),
+        stepControl(false),
       ]),
     ),
     gap(),
@@ -776,7 +767,7 @@ extension Pages on Desk {
           gap(),
           col([
             txt('TACTORA', size: 27, strong: true),
-            txt('0.9.0+1   /   Windows x64', color: gray),
+            txt('0.9.1+2   /   Windows x64', color: gray),
           ]),
         ],
       ),
@@ -805,7 +796,7 @@ extension Pages on Desk {
         () => showLicensePage(
           context: context,
           applicationName: 'TACTORA',
-          applicationVersion: '0.9.0',
+          applicationVersion: '0.9.1',
         ),
       ),
     ]),

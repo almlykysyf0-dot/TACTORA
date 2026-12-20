@@ -1,4 +1,23 @@
-# Test results • TACTORA 0.9.0+1
+# Test results • TACTORA 0.9.1+2
+
+## RC 2 checks
+
+| Area | Observed result |
+|---|---|
+| Analysis and tests | Flutter analysis clean. Nine tests passed including stored level increments, media refresh when a player opens after launch, hidden polling suspension and bilingual pages. These use mocks for platform calls. |
+| Gesture engine | 47 C++ assertions passed. New cases cover reversal in both directions, jitter, top and bottom dwell, limit feedback, late replies, dissimilar actions, loss of contact, extra fingers and movement-only seeking. |
+| Native controls | Core Audio with shell volume event 62 → 64 → 62. Internal WMI panel 47 → 49 → 47. No TACTORA OSD remains. Windows can choose whether a flyout appears. |
+| MPC-HC 2.7.3 x64 | tools/mpc_test.cpp with a newly launched 45 s silent WAV read 1 → 7 → 2 seconds from the player after forward and backward commands of 5 s during ongoing playback. Foreground command path tested separately from physical swiping. |
+| Windows Media Player | 45 s silent WAV. A short read interval initially missed delayed timeline updates. With 7.2 s between checks, native session estimates moved from 2.67 to 21.86 to 19.05 s after +12 and −10 s. A second, paused session was present. |
+| Keyboard | Unavailable with the default configuration. A temporary foreground probe with Dynamic Lighting enabled reported a connected and available LampArray and returned 5%, 100%, 5%. Physical change was unconfirmed. The setting was restored to off. A separate ASUS Aura probe did not cause a visible change and is excluded. |
+| Physical swipes | The updated diagnostic received zero packets during one 65 s observation. No end-to-end physical pass claimed. User feedback about the earlier build is separate from RC 2 qualification. |
+| Build | The standard Flutter Windows command could not discover Visual Studio. The documented Ninja path built the Flutter Release AOT bundle with MSVC 19.44 and SDK 26100. Inno compiled setup version 0.9.1.2. Both EXEs reported NotSigned. |
+| Isolated startup | Re-linked a QA runner with a separate mutex and window class against the RC 2 objects and extracted AOT files, paused with an empty profile. Hidden launch remained hidden. A second launch and normal shutdown both exited with code 0. This did not replace the installed build. |
+| Packaging scope | No reinstall, uninstall or replacement of the existing live user instance for this update. The prior installer checks below are historical. The release is unsigned. |
+
+Build tools/mpc_test.cpp with /std:c++17 /DNOMINMAX /DUNICODE /EHsc. Run it with the PID of a disposable foreground MPC-HC instance playing a 45 s silence.wav. Link user32 and advapi32. The utility reads only the time control of the selected fixture. For the Windows Media Player test link tools/windows_player_test.cpp as for the control test, run it with that fixture open and leave playback running. Neither program is included in the runtime.
+
+## RC 1 historical results
 
 **Decision on 2026-12-19** — An installable unsigned x64 release candidate is available. Physical gesture qualification and commercial deployment approval remain open. The strongest evidence is from running the packaged application, native APIs and controlled hardware tests on a single ASUS laptop. All numbers below are local observations.
 
@@ -45,7 +64,7 @@ Use a Windows x64 developer shell from the source root. Run the native checks fr
 
 During the final command, move a finger along the physical edges in another application. A valid test needs positive contact and event counts. Zone IDs 0, 1, 2, 3 correspond to left, right, top, bottom. Motion IDs 0, 1, 2, 3 correspond to up, down, left, right. This diagnostic prints events without issuing system commands.
 
-The optional control_test.cpp, media_test.cpp and osd_test.cpp link against windows/runner/native/controls.cpp, ole32, oleaut32, wbemuuid, dxva2, windowsapp and user32. The first is read-only until --roundtrip is supplied. It may change real settings. Build the media test with output name TactoraMediaCheck.exe and pass a silent WAV in an otherwise idle media environment. The OSD test expects a disposable portable instance with hotkeys enabled and a PID argument. tools/roundtrip.dart is an alternate test target requiring qa.flag beside its executable. Never package that QA target. tools/smoke.ps1 takes -Exe and optional -Seconds. tools/installer_test.ps1 takes -Setup and -Scratch on an isolated Windows test account and temporarily changes the test user's Run entry.
+The optional control_test.cpp and media_test.cpp link against windows/runner/native/controls.cpp, ole32, oleaut32, wbemuuid, dxva2, windowsapp and user32. The first is read-only until --roundtrip is supplied. It may change real settings. Build the media test with output name TactoraMediaCheck.exe and pass a silent WAV in an otherwise idle media environment. The former overlay test was removed alongside the custom indicator in RC 2. tools/roundtrip.dart is an alternate test target requiring qa.flag beside its executable. Never package that QA target. tools/smoke.ps1 takes -Exe and optional -Seconds. tools/installer_test.ps1 takes -Setup and -Scratch on an isolated Windows test account and temporarily changes the test user's Run entry.
 
 ## Pending manual acceptance
 

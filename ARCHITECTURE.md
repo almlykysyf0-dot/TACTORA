@@ -10,7 +10,7 @@
       -> Riverpod controller and active profile
       -> native action
       -> worker thread for COM, WinRT and monitor calls
-      -> main-thread result, readback and native OSD
+      -> main-thread result and readback. Windows owns indicators
 
 A local mutex prevents duplicate processes within the interactive session. The first window owns the tray icon and raw input registration. A second foreground launch asks it to show. Closing hides it when the tray is available. Quit removes the tray icon, unregisters input and hotkeys and joins the worker. Device arrival, removal and resume messages trigger a rescan without duplicating registrations.
 
@@ -27,7 +27,7 @@ A local mutex prevents duplicate processes within the interactive session. The f
 | Recognition | windows/runner/core/gesture.h | Standalone C++17 recognizer independent of Flutter |
 | Dispatch | windows/runner/native/runtime.h | Channel conversion, generation checks, bounded queue, tray and lifecycle |
 | System | windows/runner/native/controls.cpp, shell.h | Audio, WMI, DDC/CI, LampArray, GSMTC, app targets, hotkeys and sign-in |
-| Feedback | windows/runner/native/osd.h | Nonactivating, temporary layered GDI indicator |
+| Media | windows/runner/native/mpc.h | Foreground-only MPC-HC native seek routing |
 | Release | installer/TACTORA.iss, tools/release.ps1 | Per-user deployment, hashes, isolated build fallback and optional signing |
 | QA | test and tools | Unit, widget, HID, system integration and packaging checks |
 
@@ -35,7 +35,7 @@ A local mutex prevents duplicate processes within the interactive session. The f
 
 The first usable descriptor supplies logical X/Y limits for each link collection. A zero device handle is accepted only when a single pad was enumerated. Tip and confidence bits gate active coordinates. Reports are grouped by contact count. Unsafe contacts, unexpected finger changes, report gaps or more than two contacts block recognition until lift. A center start stays ineligible. No pointer position is used by the recognizer.
 
-Zones 0–3 are left, right, top and bottom. Zones 4–7 are the corners in row order. Zone 8 is the center. Motion IDs 0–10 follow the ordered motions list. A persistent slot is 11 times the zone plus the motion. One sequence locks to a starting zone and one direction. Assigned corners own the entire overlap. Other corners use dominant movement and a configured tie priority. Swipe recognition uses distance, time, speed, cooldown and per-motion gain. Repeating actions need additional movement and elapsed time.
+Zones 0–3 are left, right, top and bottom. Zones 4–7 are the corners in row order. Zone 8 is the center. Motion IDs 0–10 follow the ordered motions list. A persistent slot is 11 times the zone plus the motion. One sequence locks the starting zone and axis. Matching opposite action IDs allow a change of direction after 3.2% reverse travel. Assigned corners own the entire overlap. Other corners use dominant movement and a configured tie priority. Swipe recognition uses distance, time, speed, cooldown and fixed repeat intervals. Level controls repeat near the last 4.5% after 180 ms of dwell, at intervals of at least 105 ms with valid contact reports. Endpoint readback suppresses repeat until reversal or a new contact. Seeking and zoom require movement.
 
 Configuration changes replace the native settings and reset recognition. Older generation events are ignored. Slider saves are debounced by 180 ms. The native queue holds up to five pending control requests. Slow providers may delay subsequent operations. The main thread processes window messages independently. Raw traces reach Dart only during live testing, apart from recognized commands. Simulation stays in the UI. The visible widget tree is removed when the window is hidden and the controller remains active.
 

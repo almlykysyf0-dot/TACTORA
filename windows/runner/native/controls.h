@@ -7,6 +7,6 @@ struct Status {
   int value = -1;
   std::string reason = "unavailable";
 };
-Status execute(const std::string& action, int step, bool ddc = false);
+Status execute(const std::string& action, int step, bool ddc = false, bool windowsPlayer = false);
 void shutdown();
 }  // namespace controls

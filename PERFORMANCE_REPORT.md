@@ -1,5 +1,9 @@
 # Performance report — Windows x64
 
+RC 2 • The updated native engine ran 47 checks plus 1.5 million synthetic frames in a measured loop of 28,582 μs on one run. Gesture, device and live-test pages refresh media capabilities every two seconds while visible. No media polling timer remains active when hidden. New full-package idle measurements remain pending.
+
+## RC 1 historical measurements
+
 Measured on the ASUS FA507NVR with Windows 11 build 26200.9711. Release AOT, sign-in style hidden start, default preferences, automatic profile switching off, no continuous input. A PowerShell monitor sampled process memory and handles every five seconds after a three-second warm-up.
 
 | Metric | Final installed copy | Final extracted portable ZIP |

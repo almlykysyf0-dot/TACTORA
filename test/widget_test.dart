@@ -42,6 +42,76 @@ void main() {
     });
   });
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  testWidgets(
+    'Detect a player opened after launch and stop polling when hidden',
+    (tester) async {
+      final dir = Directory.systemTemp.createTempSync('tactora-session');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final c = Control(Store(dir));
+
+      var active = false;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        if (call.method == 'run' && call.arguments['action'] == 'media') {
+          if (call.arguments['wmp'] != true) {
+            throw StateError('unexpected target');
+          }
+          return {
+            'ok': active,
+            'value': active ? 7 : -1,
+            'reason': active ? 'ok' : 'noPlayer',
+          };
+        }
+        if (call.method == 'device') return {};
+        return {'ok': true, 'value': -1};
+      });
+      c.s.windowsPlayer = true;
+      await c.start();
+      c.navigate(1, edge: 3);
+      await tester.pump();
+      expect(c.available('fwd'), false);
+      expect(c.mediaReason, 'noPlayer');
+      active = true;
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(c.available('back'), true);
+      expect(c.available('fwd'), true);
+      await c.run(c.profile.at(3, 3));
+      expect(calls.last.arguments['wmp'], true);
+      expect(calls.last.arguments['step'], 5);
+      expect(calls.last.arguments['action'], 'fwd');
+      await c.event(const MethodCall('visible', false));
+      final count = calls.length;
+      await tester.pump(const Duration(seconds: 8));
+      expect(calls.length, count);
+      c.dispose();
+    },
+  );
+  testWidgets('Step size reaches the native binding and survives restart', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('tactora-steps');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final c = Control(Store(dir));
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      if (call.method == 'device') return {};
+      return {'ok': true, 'value': 60};
+    });
+    await c.start();
+    c.s.volume = 18;
+    c.s.brightness = 25;
+    c.change();
+    await c.run(c.profile.at(1, 0));
+    expect(calls.last.arguments['step'], 18);
+    expect(calls.last.arguments['axis'], 1);
+    await c.run(c.profile.at(0, 1));
+    expect(calls.last.arguments['step'], 25);
+    expect(calls.last.arguments['axis'], -2);
+    expect(Store(dir).load().brightness, 25);
+    expect(Store(dir).load().volume, 18);
+    c.dispose();
+  });
   for (final locale in ['en', 'ar']) {
     testWidgets('All pages, $locale, desktop and compact', (tester) async {
       final dir = Directory.systemTemp.createTempSync('tactora-ui');

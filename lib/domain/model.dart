@@ -81,6 +81,18 @@ const systemActions = {
   'slower',
 };
 const targeted = {'zoom+', 'zoom-', 'shortcut'};
+const axes = {
+  'vol+': 1,
+  'vol-': -1,
+  'light+': 2,
+  'light-': -2,
+  'key+': 3,
+  'key-': -3,
+  'fwd': 4,
+  'back': -4,
+  'zoom+': 5,
+  'zoom-': -5,
+};
 const continuous = {
   'vol+',
   'vol-',
@@ -251,21 +263,15 @@ class Profile {
 class Preferences {
   Preferences();
   List<Profile> profiles = List.generate(7, Profile.defaults);
-  int selected = 0,
-      size = 100,
-      position = 0,
-      duration = 1200,
-      opacity = 95,
-      volume = 2,
-      brightness = 2;
+  int selected = 0, volume = 4, brightness = 5;
   bool ar = true,
       dark = true,
       paused = false,
       motion = true,
-      osd = true,
       eco = false,
       automatic = false,
       hotkeys = false,
+      windowsPlayer = false,
       ddc = false;
   Data json() => {
     'schema': 1,
@@ -275,15 +281,11 @@ class Preferences {
     'dark': dark,
     'paused': paused,
     'motion': motion,
-    'osd': osd,
     'eco': eco,
     'automatic': automatic,
     'hotkeys': hotkeys,
+    'windowsPlayer': windowsPlayer,
     'ddc': ddc,
-    'size': size,
-    'position': position,
-    'duration': duration,
-    'opacity': opacity,
     'volume': volume,
     'brightness': brightness,
   };
@@ -302,17 +304,13 @@ class Preferences {
     s.dark = d['dark'] != false;
     s.paused = d['paused'] == true;
     s.motion = d['motion'] != false;
-    s.osd = d['osd'] != false;
     s.eco = d['eco'] == true;
     s.automatic = d['automatic'] == true;
     s.hotkeys = d['hotkeys'] == true;
+    s.windowsPlayer = d['windowsPlayer'] == true;
     s.ddc = d['ddc'] == true;
-    s.size = bounded(d['size'], 70, 145, 100);
-    s.position = bounded(d['position'], 0, 2, 0);
-    s.duration = bounded(d['duration'], 500, 3500, 1200);
-    s.opacity = bounded(d['opacity'], 35, 100, 95);
-    s.volume = bounded(d['volume'], 1, 10, 2);
-    s.brightness = bounded(d['brightness'], 1, 10, 2);
+    s.volume = bounded(d['volume'], 1, 25, 4);
+    s.brightness = bounded(d['brightness'], 1, 25, 5);
     return s;
   }
 }

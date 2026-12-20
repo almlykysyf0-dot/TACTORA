@@ -668,6 +668,8 @@ class Desk {
   double mathHeight(double w) => (w * .47).clamp(415, 493).toDouble();
   String percent(String k) => c.values[k] == null
       ? t(c.busy ? 'Checking|فحص' : 'Unavailable|غير متاح')
+      : c.values[k] == -1
+      ? t('Ready|جاهز')
       : '${c.values[k]}%';
   Widget metric(IconData i, String label, String value) => Row(
     mainAxisSize: MainAxisSize.min,

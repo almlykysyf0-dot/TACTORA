@@ -1,8 +1,8 @@
-# Hardware compatibility • 0.9.0
+# Hardware compatibility • 0.9.1
 
 ## نتيجة الجهاز الحالي
 
-التوافق **جزئي**. اكتُشفت لوحة ASUS Precision Touchpad وتعريفها وأمكن التحكم بالصوت والسطوع. ما زال تنفيذ حركة الإصبع الحقيقية من الحافة إلى أمر النظام بحاجة إلى إثبات بعد تصحيح القارئ. لم تعرض لوحة المفاتيح واجهة تحكم متاحة. يختلف الدعم حسب التعريف والجهاز وإصدار Windows.
+التوافق **جزئي**. اكتُشفت لوحة ASUS Precision Touchpad وتعريفها وأمكن التحكم بالصوت والسطوع. ما زال تنفيذ حركة الإصبع الحقيقية من الحافة إلى أمر النظام بحاجة إلى إثبات بعد تصحيح القارئ. أتاح ويندوز واجهة إضاءة المفاتيح في المقدمة بعد تفعيل الإضاءة الديناميكية مؤقتًا. لم يتأكد تغيّر الضوء بالعين. نجح اختبار التقديم والإرجاع مع مشغل 123 ومع مشغّل ويندوز. يختلف الدعم حسب التعريف والجهاز وإصدار Windows.
 
 ## Evidence from the test host
 
@@ -16,8 +16,14 @@
 | Core Audio | Current multimedia endpoint, 64% to 66% and back to 64% |
 | Internal display | WMI, 101 reported levels, 19% to 21% and back to 19% |
 | External display | Optional first capable DDC/CI monitor. Hardware untested |
-| Keyboard | No available keyboard LampArray on this machine. OEM backlight remains unavailable |
-| Media | Controlled Windows MediaPlayer session accepted seek, pause and resume. Rate control was unavailable in that session |
+| Keyboard | One keyboard LampArray. Unavailable by default. Foreground access observed with Dynamic Lighting enabled. Physical effect unconfirmed. OEM Fn levels unavailable |
+| Media | Windows Media Player 11.2607.16.0 and MPC-HC 2.7.3 x64 both jumped forward and backward on a 45-second WAV. Other sessions depend on their exposed controls. |
+
+## Lighting and seeking
+
+The official [ASUS keyboard guidance](https://www.asus.com/in/blog/how-to-turn-keyboard-backlight-on-or-off/) describes Fn+F2/F3 on compatible models. ASUS Aura SDK intensity changes produced software readback without a visible keyboard response on this machine. That path is excluded from the app. The [Windows Dynamic Lighting API](https://learn.microsoft.com/en-us/windows/apps/develop/devices-sensors/lighting-dynamic-lamparray) is subject to foreground priority. TACTORA does not switch this OS setting. The observed LampArray values represent requested logical intensity and cannot certify actual LED output.
+
+The foreground MPC-HC adapter uses the [player’s published command identifiers](https://github.com/clsid2/mpc-hc/blob/develop/src/mpc-hc/resource.h). It reads configured jump sizes and only handles exact combinations of up to seven jumps. Fast seek, keyframes, custom settings and protected streams can affect results. A delivered command does not prove a seeking result for every file. The Live Test buttons use Windows sessions when TACTORA itself is in front.
 
 ## Capability levels
 

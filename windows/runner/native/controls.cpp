@@ -9,6 +9,7 @@
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Devices.Enumeration.h>
 #include <winrt/Windows.Devices.Lights.h>
+#include <winrt/Windows.UI.h>
 #include <winrt/Windows.Media.Control.h>
 #include <algorithm>
 #include <cmath>
@@ -35,9 +36,33 @@ Status volume(int delta, bool toggle) {
   }
   float v = 0;
   if (FAILED(audio->GetMasterVolumeLevelScalar(&v))) return {};
-  if (delta &&
-      FAILED(audio->SetMasterVolumeLevelScalar(std::clamp(v + delta / 100.f, 0.f, 1.f), nullptr)))
-    return {};
+  if (delta) {
+    const int initial = int(std::round(v * 100));
+    const int desired = std::clamp(initial + delta, 0, 100);
+    const int direction = delta > 0 ? 1 : -1;
+    BOOL muted = FALSE;
+    auto shell = GetShellWindow();
+    if (desired == initial) return success(initial);
+    // Let Explorer perform the last normal volume increment. The shell owns
+    // its flyout. Core Audio sets the exact target on nonstandard endpoints.
+    if (shell && SUCCEEDED(audio->GetMute(&muted)) && !muted && std::abs(desired - initial) >= 2) {
+      int pre = desired - direction * 2;
+      if (pre == initial || SUCCEEDED(audio->SetMasterVolumeLevelScalar(pre / 100.f, nullptr))) {
+        DWORD_PTR result{};
+        int cmd = delta > 0 ? APPCOMMAND_VOLUME_UP : APPCOMMAND_VOLUME_DOWN;
+        if (SendMessageTimeoutW(shell, WM_APPCOMMAND, reinterpret_cast<WPARAM>(shell),
+                                MAKELPARAM(0, cmd), SMTO_ABORTIFHUNG | SMTO_BLOCK, 120, &result)) {
+          for (int i = 0; i < 5; i++) {
+            Sleep(6);
+            if (SUCCEEDED(audio->GetMasterVolumeLevelScalar(&v)) &&
+                int(std::round(v * 100)) == desired)
+              return success(desired);
+          }
+        }
+      }
+    }
+    if (FAILED(audio->SetMasterVolumeLevelScalar(desired / 100.f, nullptr))) return {};
+  }
   if (FAILED(audio->GetMasterVolumeLevelScalar(&v))) return {};
   return success(int(std::round(v * 100)));
 }
@@ -172,27 +197,55 @@ void shutdown() {
   manager = nullptr;
 }
 Status lighting(int delta) {
-  if (!keyboard || !delta) {
+  bool detected = false;
+  if (!keyboard || !delta || !keyboard.IsAvailable()) {
     keyboard = nullptr;
     using winrt::Windows::Devices::Enumeration::DeviceInformation;
     auto items = DeviceInformation::FindAllAsync(LampArray::GetDeviceSelector()).get();
     for (auto const& item : items) {
       auto k = LampArray::FromIdAsync(item.Id()).get();
-      if (k && k.LampArrayKind() == LampArrayKind::Keyboard && k.IsAvailable()) {
+      if (k && k.LampArrayKind() == LampArrayKind::Keyboard) {
+        detected = true;
+        if (!k.IsAvailable() || !k.IsEnabled() || !k.IsConnected()) continue;
         keyboard = k;
         break;
       }
     }
   }
-  if (!keyboard || !keyboard.IsAvailable()) return {};
-  if (delta)
-    keyboard.BrightnessLevel(std::clamp(keyboard.BrightnessLevel() + delta / 100.0, 0.0, 1.0));
+  if (!keyboard || !keyboard.IsAvailable())
+    return {false, -1, detected ? "lightBusy" : "noKeyboard"};
+  if (delta) {
+    auto previous = keyboard.BrightnessLevel();
+    auto level = std::clamp(previous + delta / 100.0, 0.0, 1.0);
+    keyboard.BrightnessLevel(level);
+    // A lamp array needs an actual color frame. Only write when the OS grants control.
+    keyboard.SetColor(winrt::Windows::UI::Color{255, 255, 255, 255});
+    if (!keyboard.IsAvailable() || std::abs(level - keyboard.BrightnessLevel()) > .01)
+      return {false, -1, "lightBusy"};
+  }
   return success(int(std::round(keyboard.BrightnessLevel() * 100)));
 }
-Status media(const std::string& cmd, int step) {
+using Session = GlobalSystemMediaTransportControlsSession;
+constexpr auto playerId = L"Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic";
+Session selectedSession(bool windowsPlayer) {
   if (!manager) manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().get();
-  auto s = manager.GetCurrentSession();
-  if (!s) return {false, -1, "noSession"};
+  auto current = manager.GetCurrentSession();
+  if (!windowsPlayer && current) return current;
+  // Never substitute an unrelated app for an explicitly selected player.
+  Session match{nullptr};
+  for (auto const& candidate : manager.GetSessions()) {
+    if (windowsPlayer && candidate.SourceAppUserModelId() != playerId) continue;
+    if (match) return nullptr;
+    match = candidate;
+  }
+  return match;
+}
+Status media(const std::string& cmd, int step, bool windowsPlayer) {
+  auto s = selectedSession(windowsPlayer);
+  if (!s) {
+    seek = {};
+    return {false, -1, windowsPlayer ? "noPlayer" : "noSession"};
+  }
   auto info = s.GetPlaybackInfo();
   if (!info) return {};
   auto c = info.Controls();
@@ -200,6 +253,10 @@ Status media(const std::string& cmd, int step) {
     return success((c.IsPlaybackPositionEnabled() ? 1 : 0) | (c.IsPlaybackRateEnabled() ? 2 : 0) |
                    (c.IsPlayPauseToggleEnabled() ? 4 : 0) | (c.IsNextEnabled() ? 8 : 0) |
                    (c.IsPreviousEnabled() ? 16 : 0));
+  if ((cmd == "fwd" || cmd == "back") && !c.IsPlaybackPositionEnabled()) {
+    seek = {};
+    return {false, -1, "noSeek"};
+  }
   bool done = false;
   if (cmd != "fwd" && cmd != "back") seek = {};
   if (cmd == "play" && c.IsPlayPauseToggleEnabled()) done = s.TryTogglePlayPauseAsync().get();
@@ -209,7 +266,7 @@ Status media(const std::string& cmd, int step) {
     auto tl = s.GetTimelineProperties();
     auto min = tl.MinSeekTime().count(), max = tl.MaxSeekTime().count();
     if (max <= min) max = tl.EndTime().count();
-    if (max <= min) return {};
+    if (max <= min) return {false, -1, "noTimeline"};
     auto pos = tl.Position().count();
     auto rate = info.PlaybackRate();
     if (info.PlaybackStatus() == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing) {
@@ -222,15 +279,18 @@ Status media(const std::string& cmd, int step) {
     auto now = GetTickCount64();
     std::wstring src{s.SourceAppUserModelId().c_str()};
     auto stamp = tl.LastUpdatedTime().time_since_epoch().count();
-    if (seek.when && seek.source == src && now - seek.when < 2000 && seek.duration == max &&
-        seek.stamp == stamp) {
+    if (seek.when && seek.source == src && now - seek.when < (src == playerId ? 10000u : 2000u) &&
+        seek.duration == max && seek.stamp == stamp) {
       pos = seek.last;
       if (info.PlaybackStatus() == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing)
         pos += static_cast<int64_t>((now - seek.when) * 10000.0 * (rate ? rate.Value() : 1.0));
     }
     auto target = std::clamp<int64_t>(pos + (cmd == "fwd" ? 1 : -1) * 10000000LL * step, min, max);
     done = s.TryChangePlaybackPositionAsync(target).get();
-    if (done) seek = {src, now, target, max, stamp};
+    if (done)
+      seek = {src, now, target, max, stamp};
+    else
+      seek = {};
   }
   if ((cmd == "faster" || cmd == "slower") && c.IsPlaybackRateEnabled()) {
     auto r = info.PlaybackRate();
@@ -241,7 +301,7 @@ Status media(const std::string& cmd, int step) {
   }
   return done ? success() : Status{false, -1, "declined"};
 }
-Status execute(const std::string& a, int step, bool ddc) {
+Status execute(const std::string& a, int step, bool ddc, bool windowsPlayer) {
   step = std::clamp(step, 1, 60);
   try {
     if (a == "audio" || a == "vol+" || a == "vol-" || a == "mute")
@@ -250,7 +310,7 @@ Status execute(const std::string& a, int step, bool ddc) {
       return brightness(a == "light+" ? step : a == "light-" ? -step : 0, ddc);
     if (a == "keys" || a == "key+" || a == "key-")
       return lighting(a == "key+" ? step : a == "key-" ? -step : 0);
-    return media(a, step);
+    return media(a, step, windowsPlayer);
   } catch (...) {
     if (a == "keys" || a == "key+" || a == "key-")
       keyboard = nullptr;

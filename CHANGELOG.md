@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.1+2 — RC 2
+
+- Reverse paired controls in the same swipe. Hold an endpoint to continue level changes.
+- Use 1–25 point steps for screen brightness and volume. Removed sensitivity, timing and custom flyout controls from the interface.
+- Route seek commands directly to foreground MPC-HC and retain Windows media sessions for other players. Refresh visible controls when a player starts.
+- Recheck LampArray access on demand, show Dynamic Lighting settings and describe ASUS Fn fallback.
+- Preserve installation identity, existing profile schema and local settings.
+
 ## 0.9.0+1 — 2026-12-19
 
 First Windows x64 release candidate.

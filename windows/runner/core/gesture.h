@@ -34,6 +34,8 @@ struct Binding {
   bool on = false, repeat = false;
   double gain = 1;
   int interval = 65;
+  // Opposite signs of the same identifier are a reversible pair.
+  int axis = 0;
 };
 struct Config {
   double width[4] = {.1, .1, .1, .1};
@@ -59,6 +61,44 @@ class Gesture {
   Point start{};
   double baseSpan = 0, lastAmount = 0, peak = 0;
   unsigned first = 0, second = 0;
+  double turn = 0;
+  Time atEnd = 0;
+  bool limit = false;
+  uint64_t stroke = 0;
+  static double coordinate(int m, Point p) { return m <= Down ? p.y : p.x; }
+  static double oriented(int m, Point p) {
+    auto pos = coordinate(m, p);
+    return (m == Up || m == West) ? 1 - pos : pos;
+  }
+  Result slide(Point p, Time t) {
+    const auto& b = cfg.map[chosen][locked];
+    double pos = oriented(locked, p);
+    turn = std::max(turn, pos);
+    int reverse = locked ^ 1;
+    const auto& other = cfg.map[chosen][reverse];
+    if (turn - pos >= .032 && other.on && other.repeat && other.axis == -b.axis) {
+      locked = reverse;
+      limit = false;
+      pos = turn = oriented(locked, p);
+      atEnd = 0;
+      emitted = 0;
+      return emit(locked, t, pos, 0);
+    }
+    bool end = pos >= .955 && std::abs(b.axis) <= 3;
+    if (!end || turn - pos > .012)
+      atEnd = 0;
+    else if (!atEnd)
+      atEnd = t;
+    if (limit || t - emitted < static_cast<Time>(b.interval)) return {chosen, locked};
+    // Auto-repeat only on fresh, safe HID reports for the same contact.
+    if (atEnd && t - atEnd >= 180 && t - emitted >= 105) {
+      lastAmount = pos;
+      emitted = t;
+      return {chosen, locked, 0, 0, true};
+    }
+    if (pos - lastAmount < .034) return {chosen, locked};
+    return emit(locked, t, pos, (pos - lastAmount) * 1000 / std::max<Time>(1, t - emitted));
+  }
   Time begin = 0, previous = 0, emitted = 0, coolUntil = 0, tapTime = 0;
   int tapZone = Center;
   Point tapAt{};
@@ -86,8 +126,16 @@ class Gesture {
   }
 
  public:
+  uint64_t serial() const { return stroke; }
+  void reached(uint64_t id, int axis) {
+    if (id == stroke && active && !blocked && locked >= 0 && chosen < Center &&
+        cfg.map[chosen][locked].axis == axis)
+      limit = true;
+  }
   void setup(const Config& c) {
+    auto id = stroke;
     *this = Gesture();
+    stroke = id + 1;
     cfg = c;
   }
   Result feed(Frame f) {
@@ -142,6 +190,9 @@ class Gesture {
       }
       active = true;
       first = p.id;
+      ++stroke;
+      atEnd = 0;
+      limit = false;
       begin = t;
       start = p;
       locked = -1;
@@ -160,6 +211,8 @@ class Gesture {
       tapTime = 0;
       return {};
     }
+    if (fingers == 1 && locked >= Up && locked <= East && emitted && cfg.map[chosen][locked].axis)
+      return slide(p, t);
     double dx = p.x - start.x, dy = p.y - start.y;
     double amount = std::hypot(dx, dy);
     peak = std::max(peak, amount);
@@ -191,6 +244,11 @@ class Gesture {
         return {chosen, -1, speed, amount};
       locked = m;
       tapTime = 0;
+      if (b.on && b.repeat && m <= East && b.axis != 0) {
+        turn = oriented(m, p);
+        atEnd = turn >= .955 ? t : 0;
+        return emit(m, t, turn, speed);
+      }
     }
     if (emitted && amount <= lastAmount) return {chosen, m, speed, amount};
     return emit(m, t, amount, speed);

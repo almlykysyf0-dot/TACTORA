@@ -13,6 +13,8 @@ Only digitizer touchpad Raw Input is registered. No suppression flags are reques
 - External brightness control requires explicit DDC/CI selection and the monitor's advertised brightness capability. Verify each display using [Microsoft monitor guidance](https://learn.microsoft.com/en-us/windows/win32/api/highlevelmonitorconfigurationapi/nf-highlevelmonitorconfigurationapi-setmonitorbrightness).
 - The runner limits subsequent DLL searches to its application directory and System32. Application files and preloaded dependencies remain part of the trust boundary.
 
+The MPC-HC adapter checks the foreground window class and executable name before each direct, bounded WM_COMMAND. It sends only seek command numbers to that window and never launches a player, enables its web interface or injects a shortcut. These routing checks do not authenticate the publisher. A failed multi-jump may have already applied a partial seek. The volume adapter requests the standard shell volume command and verifies the endpoint. Dynamic Lighting requires OS permission and no vendor module is bundled.
+
 ## Distribution
 
 The supplied app and installer are unsigned. SHA-256 helps detect file changes. Trust depends on obtaining the checksum list separately through an authenticated channel. Keep Windows security checks enabled. No project files were submitted to external scanning services.

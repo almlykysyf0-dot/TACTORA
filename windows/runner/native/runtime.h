@@ -1,7 +1,7 @@
 #pragma once
 #include "touchpad.h"
 #include "controls.h"
-#include "osd.h"
+#include "mpc.h"
 #include "shell.h"
 #include "device_info.h"
 #include <dwmapi.h>
@@ -36,7 +36,10 @@ constexpr auto toast = WM_APP + 41, complete = WM_APP + 42, activate = WM_APP + 
 struct Job {
   std::string action;
   int step;
-  bool external;
+  bool external, windowsPlayer;
+  HWND player;
+  int axis;
+  uint64_t stroke;
   Reply reply;
   controls::Status answer{};
 };
@@ -46,7 +49,7 @@ class Runtime {
   edge::Touchpad pad;
   edge::Gesture engine;
   edge::Config settings;
-  Overlay osd;
+
   NOTIFYICONDATAW tray{};
   UINT taskbar = RegisterWindowMessageW(L"TaskbarCreated");
   bool paused = true, live = false, ar = false, keys = false, added = false, ready = false;
@@ -66,7 +69,11 @@ class Runtime {
       Job j = std::move(jobs.front());
       jobs.pop_front();
       lock.unlock();
-      j.answer = controls::execute(j.action, j.step, j.external);
+      if (j.player) {
+        auto sent = mpc::send(j.player, j.action == "fwd", j.step);
+        j.answer = {sent, -1, sent ? "mpcSent" : "mpcUnavailable"};
+      } else
+        j.answer = controls::execute(j.action, j.step, j.external, j.windowsPlayer);
       lock.lock();
       done.emplace_back(std::move(j));
       PostMessage(window, complete, 0, 0);
@@ -119,13 +126,6 @@ class Runtime {
     paused = flag(a, "paused");
     ar = flag(a, "ar");
     generation = number(a, "gen");
-    osd.enabled = flag(a, "osd");
-    osd.position = number(a, "position");
-    osd.motion = flag(a, "motion");
-    osd.size = number(a, "size", 100);
-    osd.duration = number(a, "duration", 1150);
-    osd.opacity = number(a, "opacity", 95);
-    if (!osd.enabled) osd.hide();
     BOOL dark = flag(a, "dark");
     DwmSetWindowAttribute(window, 20, &dark, sizeof(dark));
     int backdrop = 3;
@@ -142,7 +142,7 @@ class Runtime {
       if (z < 0 || z > 7 || m < 0 || m >= edge::Count) continue;
       settings.map[z][m] = {true, flag(b, "repeat"),
                             std::clamp(number(b, "gain", 100) / 100., .35, 2.5),
-                            number(b, "ms", 65)};
+                            number(b, "ms", 65), number(b, "axis")};
     }
     engine.setup(settings);
     const bool wantsKeys = flag(a, "hotkeys");
@@ -199,11 +199,17 @@ class Runtime {
         return;
       }
       std::lock_guard<std::mutex> lock(mutex);
+      HWND target = nullptr;
+      if (!flag(a, "wmp") && (action == "fwd" || action == "back")) {
+        auto focus = GetForegroundWindow();
+        if (mpc::matches(focus)) target = focus;
+      }
       if (jobs.size() >= 5) {
         r->Success(response({false, -1, "busy"}));
         return;
       }
-      jobs.push_back({action, number(a, "step", 2), flag(a, "ddc"), std::move(r)});
+      jobs.push_back({action, number(a, "step", 2), flag(a, "ddc"), flag(a, "wmp"), target,
+                      number(a, "axis"), engine.serial(), std::move(r)});
       cv.notify_one();
       return;
     }
@@ -327,9 +333,8 @@ class Runtime {
         auto j = std::move(done.front());
         done.pop_front();
         lock.unlock();
-        if (j.answer.ok && (j.action == "vol+" || j.action == "vol-" || j.action == "light+" ||
-                            j.action == "light-" || j.action == "key+" || j.action == "key-"))
-          osd.show(j.action, j.answer.value, window);
+        if (j.axis && j.answer.ok && (j.answer.value == (j.axis > 0 ? 100 : 0)))
+          engine.reached(j.stroke, j.axis);
         j.reply->Success(response(j.answer));
         return 0;
       }

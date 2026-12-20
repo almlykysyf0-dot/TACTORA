@@ -20,7 +20,53 @@ class Control extends ChangeNotifier {
   bool visible = true, simulation = false, busy = false, closed = false;
   Data pad = {}, frame = {}, values = {};
   String message = '', lastAction = '', result = '';
-  Timer? timer, saveTimer;
+  Timer? timer, saveTimer, mediaTimer;
+  bool mediaPending = false;
+  String keyReason = '', mediaReason = '';
+  bool get needsMedia =>
+      visible && !closed && (page == 1 || page == 2 || page == 4);
+  String get seekHint => t(switch (mediaReason) {
+    'noPlayer' =>
+      'Open a file in Windows Media Player first.|شغّل ملفًا في مشغّل وسائط Windows أولًا.',
+    'noSession' =>
+      'Start playing a video or song. Controls update automatically.|شغّل مقطع فيديو أو أغنية. ستتحدّث الأزرار تلقائيًا.',
+    _ =>
+      'This session does not offer seeking.|هذه الجلسة لا تتيح التقديم والإرجاع.',
+  });
+  String get keyHint => t(
+    keyReason == 'lightBusy'
+        ? 'Windows lighting is unavailable. On ASUS TUF FA507 use Fn + F2 / F3.|إضاءة ويندوز غير متاحة الآن. على ASUS TUF FA507 استخدم Fn + F2 أو Fn + F3.'
+        : 'No controllable Windows lighting device found.|لم يعثر ويندوز على جهاز إضاءة يمكن التحكم به.',
+  );
+  void watchMedia() {
+    mediaTimer?.cancel();
+    if (!needsMedia) return;
+    mediaTimer = Timer.periodic(const Duration(seconds: 2), (_) async {
+      if (busy || mediaPending || !needsMedia) return;
+      mediaPending = true;
+      final id = scanId;
+      final r = await invoke('run', {
+        'action': 'media',
+        'wmp': s.windowsPlayer,
+      });
+      mediaPending = false;
+      if (id != scanId || !needsMedia || r?['reason'] == 'busy') return;
+      final next = r?['ok'] == true ? r['value'] : null;
+      final reason = r?['reason'] ?? '';
+      if (next == values['media'] && reason == mediaReason) return;
+      values['media'] = next;
+      mediaReason = reason;
+      refresh();
+    });
+  }
+
+  void setWindowsPlayer(bool on) {
+    s.windowsPlayer = on;
+    values['media'] = null;
+    change();
+    scan();
+  }
+
   final trail = <Offset>[];
   Profile get profile =>
       s.profiles[automaticIndex < 0 ? s.selected : automaticIndex];
@@ -106,6 +152,7 @@ class Control extends ChangeNotifier {
           notifyListeners();
         }
         live();
+        watchMedia();
         if (visible) {
           await scan();
         }
@@ -166,7 +213,8 @@ class Control extends ChangeNotifier {
     }
     live();
     refresh();
-    if (n == 4 || n == 2) scan();
+    watchMedia();
+    if (needsMedia) scan();
   }
 
   Future<void> scan({bool rescan = false}) async {
@@ -174,9 +222,16 @@ class Control extends ChangeNotifier {
     busy = true;
     refresh();
     if (rescan) pad = Data.from(await invoke('device', {'rescan': true}) ?? {});
-    for (final a in ['audio', 'screen', 'keys', 'media']) {
-      final r = await invoke('run', {'action': a, 'ddc': s.ddc});
+    for (final a in ['media', 'keys', 'audio', 'screen']) {
       if (closed || id != scanId) return;
+      final r = await invoke('run', {
+        'action': a,
+        'ddc': s.ddc,
+        'wmp': s.windowsPlayer,
+      });
+      if (closed || id != scanId) return;
+      if (a == 'keys') keyReason = r?['reason'] ?? '';
+      if (a == 'media') mediaReason = r?['reason'] ?? '';
       values[a] = r?['ok'] == true ? r['value'] : null;
     }
     busy = false;
@@ -233,12 +288,6 @@ class Control extends ChangeNotifier {
       'dark': s.dark,
       'paused': s.paused,
       'hotkeys': s.hotkeys,
-      'osd': s.osd,
-      'motion': s.motion && !s.eco,
-      'position': s.position,
-      'size': s.size,
-      'duration': s.duration,
-      'opacity': s.opacity,
       'threshold': p.threshold,
       'cooldown': p.cooldown,
       'priority': p.priority,
@@ -249,8 +298,11 @@ class Control extends ChangeNotifier {
             'z': e.key ~/ 11,
             'm': e.key % 11,
             'repeat': continuous.contains(e.value.action),
-            'gain': e.value.gain,
-            'ms': e.value.ms,
+            'axis': axes[e.value.action] ?? 0,
+            'gain': 100,
+            'ms': e.value.action == 'fwd' || e.value.action == 'back'
+                ? 140
+                : 65,
           },
       ],
     });
@@ -295,7 +347,8 @@ class Control extends ChangeNotifier {
       await invoke('pick', {'kind': kind}) ?? '';
   Future<void> run(Binding b) async {
     final a = b.action;
-    if (!b.enabled || a.startsWith('key') && values['keys'] == null) return;
+    if (!b.enabled) return;
+
     int step = a.startsWith('light')
         ? s.brightness
         : a.startsWith('key')
@@ -305,25 +358,42 @@ class Control extends ChangeNotifier {
         : s.volume;
     final r = await invoke('run', {
       'action': a,
+      'axis': axes[a] ?? 0,
+      'wmp': s.windowsPlayer,
       'step': step,
       'shell': !systemActions.contains(a),
       'arg': b.arg,
       'target': b.target,
       'ddc': s.ddc,
     });
+    if (closed) return;
     lastAction = t(names[a]!);
     if (r?['ok'] == true) {
       int v = r['value'];
       if (a.startsWith('vol')) values['audio'] = v;
       if (a.startsWith('light')) values['screen'] = v;
       if (a.startsWith('key')) values['keys'] = v;
-      result = a == 'mute'
+      result = r?['reason'] == 'mpcSent'
+          ? t('Sent to MPC-HC|أُرسل إلى MPC-HC')
+          : a == 'mute'
           ? t(v == 1 ? 'Muted|مكتوم' : 'Unmuted|مسموع')
           : v >= 0
           ? '$v%'
           : t('Executed|تم التنفيذ');
     } else {
+      if (a.startsWith('key') && r?['reason'] != 'busy') {
+        values['keys'] = null;
+        keyReason = r?['reason'] ?? '';
+      }
       result = t(switch (r?['reason']) {
+        'noSeek' => 'This player blocks seeking|المشغّل يمنع تغيير الموضع',
+        'noTimeline' => 'Wait for the timeline to load|انتظر تحميل الخط الزمني',
+        'noPlayer' =>
+          'Play a file in Windows Media Player|شغّل ملفًا في مشغّل وسائط Windows',
+        'mpcUnavailable' =>
+          'Check MPC-HC focus and jump sizes|تحقّق من نافذة MPC-HC وخطوات التقديم فيه',
+        'lightBusy' =>
+          'Keyboard lighting is not available|التحكم بإضاءة اللوحة غير متاح',
         'noSession' => 'No active session|لا توجد جلسة نشطة',
         'target' => 'Check the target app|تحقق من التطبيق المستهدف',
         'busy' => 'Busy|مشغول',
@@ -336,6 +406,7 @@ class Control extends ChangeNotifier {
   @override
   void dispose() {
     closed = true;
+    mediaTimer?.cancel();
     timer?.cancel();
     saveTimer?.cancel();
     channel.setMethodCallHandler(null);

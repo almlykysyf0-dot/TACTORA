@@ -106,9 +106,11 @@ inline bool run(const std::string& cmd, const std::string& arg, const std::strin
                 HWND focus) {
   if (cmd == "lock") return LockWorkStation() != 0;
   if (cmd == "app") return launch(wide(arg));
-  if (cmd == "settings")
-    return INT_PTR(ShellExecuteW(nullptr, L"open", L"ms-settings:", nullptr, nullptr,
-                                 SW_SHOWNORMAL)) > 32;
+  if (cmd == "settings" || cmd == "lighting")
+    return INT_PTR(ShellExecuteW(
+               nullptr, L"open",
+               cmd == "lighting" ? L"ms-settings:personalization-lighting" : L"ms-settings:",
+               nullptr, nullptr, SW_SHOWNORMAL)) > 32;
   wchar_t dir[MAX_PATH]{};
   if (cmd == "explorer") {
     GetWindowsDirectoryW(dir, MAX_PATH);

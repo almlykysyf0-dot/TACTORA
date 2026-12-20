@@ -1,6 +1,6 @@
 # TACTORA — Edge Control
 
-**Every Edge. More Control.** Windows x64, 0.9.0+1, unsigned release candidate. Hardware qualification remains open. The included Windows runner uses Flutter release AOT, native C++ and an in-process platform channel. No web server, browser runtime, kernel extension or administrator service is required.
+**Every Edge. More Control.** Windows x64, 0.9.1+2, unsigned release candidate. Hardware qualification remains open. The included Windows runner uses Flutter release AOT, native C++ and an in-process platform channel. No web server, browser runtime, kernel extension or administrator service is required.
 
 ## Use
 
@@ -11,13 +11,23 @@
 5. After a background swipe, return to Devices to confirm reception. If contact input remains unconfirmed, optional Ctrl+Alt+F7/F8 controls volume down/up and Ctrl+Alt+F9/F10 controls brightness down/up. Unavailable hardware stays unavailable with hotkeys.
 6. Closing the window hides it. Left-click the tray icon to reopen, right-click for pause or quit. Quit before reinstalling. Interactive uninstall offers to retain or remove preferences. Disable portable startup before deleting its folder.
 
+## Update from RC 1
+
+Quit from the notification area and run the new installer in the same folder. Portable users can extract to a fresh folder and copy their preferences folder with both copies closed. The profile format is preserved. TACTORA no longer creates an on-screen flyout. Windows decides when a native indicator appears. WMI or external monitor writes may show no indicator.
+
+In **Settings → Swipe steps**, choose 1–25 percentage points per step separately for volume and display brightness. Larger steps require less travel. Keep touching the far end of an edge to continue adjusting levels while HID contact reports arrive. Reverse by moving back along the same axis. A matching enabled opposite action is required. Media seeking requires movement.
+
+**MPC-HC (123)** receives direct seek commands only while its main window is in front. TACTORA uses the player's configured jumps where the requested interval can be composed from at most seven jumps. Use five seconds with default MPC-HC settings. A player using portable INI settings, custom jumps or keyframe seeking can give different results. Browsers and other players still use the current Windows media session. Devices offers an optional Windows Media Player lock. Leave it off for MPC-HC and YouTube.
+
+**Keyboard lighting** requires the OS to grant LampArray access. On the ASUS test laptop this occurred only with Dynamic Lighting enabled and the test window in front. A white frame can temporarily replace existing effects. Neither background control nor the hardware Fn levels have been verified. On ASUS TUF FA507, Fn+F2 and Fn+F3 remain the manual controls.
+
 ## Configure
 
-Select one of eight zones and one of eleven motions. A corner with enabled assignments has priority. A single contact sequence locks to one direction. The edge width is 3–25%. Tap and double tap on one zone are mutually exclusive. Screen brightness defaults to WMI. Optional DDC/CI uses the first capable external display reported by Windows. Keyboard control requires an available LampArray. The app follows the active multimedia output. Default output switching is unavailable.
+Select one of eight zones and one of eleven motions. A corner with enabled assignments has priority. Paired controls can reverse within one continuous swipe. The edge width is 3–25%. Tap and double tap on one zone are mutually exclusive. Screen brightness defaults to WMI. Optional DDC/CI uses the first capable external display reported by Windows. Keyboard control requires an available LampArray. The app follows the active multimedia output. Default output switching is unavailable.
 
 New profiles clone the active profile without its foreground link. Do Not Disturb starts empty. The optional app rule follows the foreground executable, reverting to the manual profile elsewhere. Import and export filter out paths, shell actions and shortcuts. Assign those again locally. Custom shortcuts require a specific installed EXE plus Ctrl, Alt or Shift and one ASCII letter or digit. One valid chord is Ctrl+Shift+K.
 
-Settings and the previous valid backup live in %LOCALAPPDATA%\TACTORA or preferences for portable use. Reset affects profiles and preferences and preserves login startup. There is no update channel or telemetry.
+Settings and the previous valid backup live in %LOCALAPPDATA%\TACTORA or preferences for portable use. Reset affects profiles and preferences and preserves login startup. Updates are manual via GitHub Releases. There is no built-in updater or telemetry.
 
 ## Build from source
 
