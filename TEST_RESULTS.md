@@ -1,6 +1,10 @@
-# Test results • TACTORA 0.9.3+4
+# Test results • TACTORA 0.9.4+5
 
-## RC 4 checks
+## RC 5
+
+tools/brightness_overlay_test.cpp read the internal panel brightness without changing it. On Windows at 120 DPI the 240×59 window appeared, preserved foreground focus, had tool-window and no-activate styles, and hid automatically. A negative reading was rejected. An offscreen Arabic 100% sample fit the label. Physical swipes, external monitors and a full reinstall were not tested in this pass.
+
+## RC 4 historical checks
 
 - Flutter analysis reported no issues. Ten tests passed.
 - A focused shell probe on Windows 11 build 26200 displayed the native sun icon and slider in the bottom-center flyout. The shell interface is undocumented and future availability is uncertain.

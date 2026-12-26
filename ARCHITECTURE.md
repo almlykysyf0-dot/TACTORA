@@ -10,7 +10,7 @@
       -> Riverpod controller and active profile
       -> native action
       -> worker thread for COM, WinRT and monitor calls
-      -> main-thread result and readback. Windows owns indicators
+      -> main-thread result and readback. Windows handles volume feedback
 
 A local mutex prevents duplicate processes within the interactive session. The first window owns the tray icon and raw input registration. A second foreground launch asks it to show. Closing hides it when the tray is available. Quit removes the tray icon, unregisters input and hotkeys and joins the worker. Device arrival, removal and resume messages trigger a rescan without duplicating registrations.
 
@@ -49,4 +49,4 @@ Add new motions to both enumerations and migrate slot keys with tests for older 
 
 ## Native brightness feedback
 
-The COM worker requests the Windows 11 shell brightness flyout only for internal brightness adjustments. The optional service is undocumented and may change between builds. The request is independent of WMI success reporting. No volume key, keyboard injection, overlay, driver or elevated process is used for this indicator. See the [community compatibility notes](https://gist.github.com/qwerty12/4b3f41eb61724cd9e8f2bb5cc15c33c2).
+The Win32 host displays one nonactivating, click-through layered window for successful light+ and light- readbacks between 0 and 100. The overlay uses a short-lived timer and mirrors its layout in Arabic. Scans, failed commands and keyboard actions never open it. Volume commands dismiss it. The Windows shell brightness service is no longer requested.

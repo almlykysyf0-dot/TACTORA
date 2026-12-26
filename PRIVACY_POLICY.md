@@ -1,6 +1,6 @@
 # TACTORA privacy policy
 
-TACTORA 0.9.3 runs locally without a sign-in, analytics service, crash upload, advertising, or network update request. Raw Input is registered for digitizer touchpads. The app uses normalized contact coordinates, timing and contact identifiers in memory to recognize gestures. It does not record text input, save contact paths or track screen pointer movements. Live test shows a short transient trail.
+TACTORA 0.9.4 runs locally without a sign-in, analytics service, crash upload, advertising, or network update request. Raw Input is registered for digitizer touchpads. The app uses normalized contact coordinates, timing and contact identifiers in memory to recognize gestures. It does not record text input, save contact paths or track screen pointer movements. Live test shows a short transient trail.
 
 Profiles, appearance, selected local application paths and optional shortcut assignments are held in JSON in the current user's LocalAppData TACTORA folder, or in preferences beside the portable executable. A backup of the prior settings can remain there. These files are not encrypted. Protect the account and portable drive. When enabled, foreground matching reads the foreground process image path locally. A targeted shortcut also verifies the destination process. The app does not retain a history of applications.
 

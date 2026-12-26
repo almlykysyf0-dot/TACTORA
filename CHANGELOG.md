@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.4+5 — RC 5
+
+- Show measured brightness with a percentage sign in a compact overlay. Keep the native volume indicator and remove the undocumented brightness service call.
+
 ## 0.9.3+4 — RC 4
 
 - Request the native Windows 11 panel brightness indicator on adjustment only.

@@ -7,8 +7,8 @@
 [Setup]
 AppId={{E550BF3E-AFC6-42B3-BD60-B1326043F65A}
 AppName=TACTORA
-AppVersion=0.9.3
-VersionInfoVersion=0.9.3.4
+AppVersion=0.9.4
+VersionInfoVersion=0.9.4.5
 AppPublisher=TACTORA
 AppCopyright=Copyright (C) 2026 TACTORA. All rights reserved.
 VersionInfoCompany=TACTORA

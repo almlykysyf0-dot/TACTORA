@@ -1,10 +1,10 @@
 # TACTORA — Edge Control
 
-**Every Edge. More Control.** Windows x64, 0.9.3+4, unsigned release candidate. Hardware qualification remains open. The included Windows runner uses Flutter release AOT, native C++ and an in-process platform channel. No web server, browser runtime, kernel extension or administrator service is required.
+**Every Edge. More Control.** Windows x64, 0.9.4+5, unsigned release candidate. Hardware qualification remains open. The included Windows runner uses Flutter release AOT, native C++ and an in-process platform channel. No web server, browser runtime, kernel extension or administrator service is required.
 
 ## Brightness feedback
 
-The internal display requests the native Windows 11 brightness flyout after a successful WMI write and readback. No overlay is drawn by TACTORA. Windows 10, external monitors and unsupported shells retain their existing behavior.
+A compact TACTORA indicator shows the measured brightness percentage after a successful adjustment. The native volume flyout remains unchanged.
 
 ## Use
 
@@ -17,7 +17,7 @@ The internal display requests the native Windows 11 brightness flyout after a su
 
 ## Update from earlier versions
 
-Quit from the notification area and run the new installer in the same folder. Portable users can extract to a fresh folder and copy their preferences folder with both copies closed. The profile format is preserved. TACTORA no longer creates an on-screen flyout. Windows decides when a native indicator appears. WMI or external monitor writes may show no indicator.
+Quit from the notification area and run the new installer in the same folder. Portable users can extract to a fresh folder and copy their preferences folder with both copies closed. The profile format is preserved.
 
 In **Settings → Swipe controls**, choose 1–25 percentage points per step separately for volume and display brightness. Larger steps require less travel. Keep touching the far end of an edge to continue adjusting levels while HID contact reports arrive. Reverse by moving back along the same axis. A matching enabled opposite action is required. Media seeking requires movement.
 

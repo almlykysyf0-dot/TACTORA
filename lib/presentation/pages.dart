@@ -801,7 +801,7 @@ extension Pages on Desk {
           gap(),
           col([
             txt('TACTORA', size: 27, strong: true),
-            txt('0.9.3+4   /   Windows x64', color: gray),
+            txt('0.9.4+5   /   Windows x64', color: gray),
             txt('© 2026 TACTORA', color: gray, size: 12),
           ]),
         ],
@@ -831,7 +831,7 @@ extension Pages on Desk {
         () => showLicensePage(
           context: context,
           applicationName: 'TACTORA',
-          applicationVersion: '0.9.3',
+          applicationVersion: '0.9.4',
         ),
       ),
     ]),

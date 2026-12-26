@@ -1,6 +1,5 @@
 #include "controls.h"
 #include <mmdeviceapi.h>
-#include <servprov.h>
 #include <endpointvolume.h>
 #include <wbemidl.h>
 #include <highlevelmonitorconfigurationapi.h>
@@ -159,33 +158,6 @@ struct Ddc {
     return !matched;
   }
 };
-// Optional Windows 11 shell integration. This service is undocumented:
-// do not use it on Windows 10 or substitute a different flyout on failure.
-// Compatibility reference: https://gist.github.com/qwerty12/4b3f41eb61724cd9e8f2bb5cc15c33c2
-struct __declspec(uuid("41f9d2fb-7834-4ab6-8b1b-73e74064b465")) FlyoutDisplay : IUnknown {
-  virtual HRESULT STDMETHODCALLTYPE Show(int kind, DWORD flags) = 0;
-};
-static bool supportsBrightnessFlyout() {
-  wchar_t build[32]{};
-  DWORD size = sizeof(build);
-  if (RegGetValueW(HKEY_LOCAL_MACHINE, LR"(SOFTWARE\Microsoft\Windows NT\CurrentVersion)",
-                   L"CurrentBuildNumber", RRF_RT_REG_SZ, nullptr, build, &size) != ERROR_SUCCESS)
-    return false;
-  return _wtoi(build) >= 22000;
-}
-static void showPanelBrightness() {
-  static const bool supported = supportsBrightnessFlyout();
-  if (!supported || !GetShellWindow()) return;
-  CLSID shell{};
-  ComPtr<IServiceProvider> provider;
-  ComPtr<FlyoutDisplay> display;
-  if (FAILED(CLSIDFromString(L"{C2F03A33-21F5-47FA-B4BB-156362A2F239}", &shell)) ||
-      FAILED(CoCreateInstance(shell, nullptr, CLSCTX_LOCAL_SERVER, IID_PPV_ARGS(&provider))) ||
-      FAILED(provider->QueryService(__uuidof(FlyoutDisplay), IID_PPV_ARGS(&display))) || !display)
-    return;
-  constexpr int brightnessKind = 3;
-  display->Show(brightnessKind, 0);
-}
 Status brightness(int delta, bool external) {
   if (external) {
     Ddc d{delta};
@@ -207,7 +179,6 @@ Status brightness(int delta, bool external) {
       Sleep(20);
     }
   }
-  if (delta && v >= 0 && v <= 100) showPanelBrightness();
   return v >= 0 ? success(v) : Status{};
 }
 using namespace winrt::Windows::Devices::Lights;

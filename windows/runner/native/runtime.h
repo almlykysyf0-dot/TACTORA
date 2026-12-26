@@ -2,6 +2,7 @@
 #include "touchpad.h"
 #include "controls.h"
 #include "mpc.h"
+#include "brightness_overlay.h"
 #include "shell.h"
 #include "device_info.h"
 #include <dwmapi.h>
@@ -45,6 +46,7 @@ struct Job {
 };
 class Runtime {
   HWND window;
+  BrightnessOverlay brightness;
   flutter::MethodChannel<V> channel;
   edge::Touchpad pad;
   edge::Gesture engine;
@@ -125,6 +127,9 @@ class Runtime {
     period = flag(a, "eco") ? 60 : 24;
     paused = flag(a, "paused");
     ar = flag(a, "ar");
+    brightness.ar = ar;
+    brightness.dark = flag(a, "dark");
+    brightness.motion = flag(a, "motion");
     generation = number(a, "gen");
     BOOL dark = flag(a, "dark");
     DwmSetWindowAttribute(window, 20, &dark, sizeof(dark));
@@ -338,6 +343,10 @@ class Runtime {
         lock.unlock();
         if (j.axis && j.answer.ok && (j.answer.value == (j.axis > 0 ? 100 : 0)))
           engine.reached(j.stroke, j.axis);
+        if (j.answer.ok && (j.action == "light+" || j.action == "light-"))
+          brightness.show(j.answer.value);
+        else if (j.action == "vol+" || j.action == "vol-" || j.action == "mute")
+          brightness.hide();
         j.reply->Success(response(j.answer));
         return 0;
       }

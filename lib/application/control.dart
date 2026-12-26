@@ -284,6 +284,7 @@ class Control extends ChangeNotifier {
     final ok = await invoke('configure', {
       'gen': n,
       'eco': s.eco,
+      'motion': s.motion && !s.eco,
       'ar': s.ar,
       'dark': s.dark,
       'paused': s.paused,
