@@ -1,6 +1,14 @@
-# Test results • TACTORA 0.9.2+3
+# Test results • TACTORA 0.9.3+4
 
-## RC 3 checks
+## RC 4 checks
+
+- Flutter analysis reported no issues. Ten tests passed.
+- A focused shell probe on Windows 11 build 26200 displayed the native sun icon and slider in the bottom-center flyout. The shell interface is undocumented and future availability is uncertain.
+- A separate test linked against the updated native controls changed internal panel brightness from 40 to 42 and back to 40. The default audio level was unchanged. The probe did not require changing Dynamic Lighting or installing a driver.
+- These checks cover the shell and native adapter. Physical finger input, external displays, Windows 10 and installation over a live copy were not retested in this update. Historical checks are listed below.
+
+## RC 3 historical checks
+
 
 - Flutter analysis completed without findings. All ten tests passed, including defaults for older settings, invalid speed rejection, independent speed persistence, bilingual theme transitions, repeated taps during a reveal and reduced motion. Widget tests use a mocked channel.
 - The native engine passed 58 assertions. Slow and fast motion and endpoint repeat were compared using timestamped synthetic touch data. The 1.5 million frame loop measured 28,082 μs in one run.

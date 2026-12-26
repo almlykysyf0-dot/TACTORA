@@ -46,3 +46,7 @@ The Flutter home screen captures its prior paint layer once per appearance chang
 ## Extension points
 
 Add new motions to both enumerations and migrate slot keys with tests for older files. Add keyboard adapters only with documented capability, write and readback APIs. Remaining work includes native ARM64, explicit device selection, independent timeouts for slow adapters, expanded accessibility tests and signed update distribution. A future update channel needs user controls, authenticated releases and rollback tests.
+
+## Native brightness feedback
+
+The COM worker requests the Windows 11 shell brightness flyout only for internal brightness adjustments. The optional service is undocumented and may change between builds. The request is independent of WMI success reporting. No volume key, keyboard injection, overlay, driver or elevated process is used for this indicator. See the [community compatibility notes](https://gist.github.com/qwerty12/4b3f41eb61724cd9e8f2bb5cc15c33c2).

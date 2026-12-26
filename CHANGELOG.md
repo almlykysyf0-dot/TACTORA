@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.3+4 — RC 4
+
+- Request the native Windows 11 panel brightness indicator on adjustment only.
+- Align publisher notices in the installer, About and LICENSE.
+
 ## 0.9.2+3 — RC 3
 
 - Reveal the theme from the active button, with immediate switching for reduced motion.

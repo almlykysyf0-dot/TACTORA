@@ -1,6 +1,10 @@
 # TACTORA — Edge Control
 
-**Every Edge. More Control.** Windows x64, 0.9.2+3, unsigned release candidate. Hardware qualification remains open. The included Windows runner uses Flutter release AOT, native C++ and an in-process platform channel. No web server, browser runtime, kernel extension or administrator service is required.
+**Every Edge. More Control.** Windows x64, 0.9.3+4, unsigned release candidate. Hardware qualification remains open. The included Windows runner uses Flutter release AOT, native C++ and an in-process platform channel. No web server, browser runtime, kernel extension or administrator service is required.
+
+## Brightness feedback
+
+The internal display requests the native Windows 11 brightness flyout after a successful WMI write and readback. No overlay is drawn by TACTORA. Windows 10, external monitors and unsupported shells retain their existing behavior.
 
 ## Use
 

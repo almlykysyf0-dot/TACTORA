@@ -1,4 +1,4 @@
-# Hardware compatibility • 0.9.2
+# Hardware compatibility • 0.9.3
 
 ## نتيجة الجهاز الحالي
 

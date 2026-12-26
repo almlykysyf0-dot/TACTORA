@@ -7,9 +7,12 @@
 [Setup]
 AppId={{E550BF3E-AFC6-42B3-BD60-B1326043F65A}
 AppName=TACTORA
-AppVersion=0.9.2
-VersionInfoVersion=0.9.2.3
+AppVersion=0.9.3
+VersionInfoVersion=0.9.3.4
 AppPublisher=TACTORA
+AppCopyright=Copyright (C) 2026 TACTORA. All rights reserved.
+VersionInfoCompany=TACTORA
+VersionInfoCopyright=Copyright (C) 2026 TACTORA. All rights reserved.
 DefaultDirName={localappdata}\Programs\TACTORA
 DefaultGroupName=TACTORA
 DisableProgramGroupPage=yes
